@@ -61,15 +61,9 @@ jobs:
           key: deps-${{ hashFiles('tools/setup-haxelibs.sh', 'tools/setup-native-dependencies.sh', 'tools/fetch-opengl-sdk.sh', 'tools/setup-pacbrew-dependencies.sh') }}-${{ github.sha }}
           restore-keys: deps-${{ hashFiles('tools/setup-haxelibs.sh', 'tools/setup-native-dependencies.sh', 'tools/fetch-opengl-sdk.sh', 'tools/setup-pacbrew-dependencies.sh') }}-
 
-      - name: Codename Engine's assets
-        run: |
-          commit=$(cat engine/UPSTREAM_COMMIT)
-          if [[ ! -d .deps/codename/assets ]]; then
-            git init -q .deps/codename
-            git -C .deps/codename remote add origin https://github.com/CodenameCrew/CodenameEngine
-            git -C .deps/codename fetch -q --depth 1 origin "$commit"
-            git -C .deps/codename checkout -q FETCH_HEAD
-          fi
+      # CI distributes only the engine. The user supplies assets on the console.
+      - name: Prepare empty asset root
+        run: mkdir -p engine/assets
 
       - name: Haxe libraries
         run: tools/setup-haxelibs.sh
@@ -77,11 +71,14 @@ jobs:
       - name: Decide what to publish
         id: target
         env:
+          RELEASE_COMMIT: ${{ github.event.head_commit.message }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           mode=none; tag=
           if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/tags/* ]]; then
             mode=attach; tag=$GITHUB_REF_NAME
+          elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main && $RELEASE_COMMIT == "Release v0.2.0-beta" ]]; then
+            mode=attach; tag=v0.2.0-beta
           elif [[ $GITHUB_EVENT_NAME == workflow_dispatch && -n $INPUT_TAG ]]; then
             mode=attach; tag=$INPUT_TAG
           fi
@@ -95,6 +92,10 @@ jobs:
         run: |
           mkdir -p "$HXCPP_COMPILE_CACHE"
           ps5/tools/build-ps5.sh
+          unzip -tq dist/PPSA52210.zip
+          gzip -t dist/PPSA52210-symbols.txt.gz
+          test -s dist/PPSA52210/eboot.bin
+          test -s dist/PPSA52210/assets/ps5/cacert.pem
 
       - uses: actions/upload-artifact@v6
         with:
