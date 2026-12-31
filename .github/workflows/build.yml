@@ -7,6 +7,10 @@
 #     attaches the zip to that release, creating it if it does not exist.
 name: Build
 
+concurrency:
+  group: ps5-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
 on:
   push:
     branches: [main]
@@ -86,6 +90,10 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build
+
+concurrency:
+  group: ps5-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.deps/hxcpp-cache
           HAXELIB_SKIP_SETUP: 1
@@ -110,6 +118,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.target.outputs.tag }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            [[ "$current" == "$GITHUB_SHA" ]] || { echo "Superseded build, skipping release"; exit 0; }
+          fi
           sha=$(sha256sum dist/PPSA52210.zip | cut -d ' ' -f 1)
           line="\`PPSA52210.zip\` sha256: \`$sha\`"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
