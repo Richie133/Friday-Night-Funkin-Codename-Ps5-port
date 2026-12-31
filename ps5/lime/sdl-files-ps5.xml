@@ -60,6 +60,7 @@
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_keysym_to_keycode.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_keysym_to_scancode.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_mouse.c" />
+        <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_notificationevents.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_pen.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_quit.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_scancode_tables.c" />
@@ -67,6 +68,7 @@
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/events/SDL_windowevents.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/filesystem/SDL_filesystem.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/filesystem/posix/SDL_sysfsops.c" />
+        <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/hidapi/SDL_hidapi.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/gpu/SDL_gpu.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/haptic/SDL_haptic.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/haptic/dummy/SDL_syshaptic.c" />
@@ -106,6 +108,8 @@
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/loadso/dummy/SDL_sysloadso.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/locale/SDL_locale.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/locale/dummy/SDL_syslocale.c" />
+        <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/notification/SDL_notification.c" />
+        <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/notification/dummy/SDL_dummynotification.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/main/SDL_main_callbacks.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/main/SDL_runapp.c" />
         <file name="${NATIVE_TOOLKIT_PATH}/sdl/src/main/generic/SDL_sysmain_callbacks.c" />

@@ -1072,6 +1072,21 @@ AudioBootStrap PRIVATEAUDIO_bootstrap = { "ps5", "PlayStation 5 audio out", PS5A
 /* ------------------------------------------------------------------------- */
 /* Files                                                                      */
 
+char *SDL_SYS_GetExeName(void)
+{
+    return SDL_strdup("eboot.bin");
+}
+
+char *SDL_SYS_GetCachePath(const char *org, const char *app)
+{
+    // Each PS5 title has its own data root. Keep disposable files away from saves.
+    (void)org;
+    (void)app;
+    mkdir(CNE_PS5_DATA, 0777);
+    mkdir(CNE_PS5_DATA "cache/", 0777);
+    return SDL_strdup(CNE_PS5_DATA "cache/");
+}
+
 char *SDL_SYS_GetBasePath(void)
 {
     return SDL_strdup("/app0/");
