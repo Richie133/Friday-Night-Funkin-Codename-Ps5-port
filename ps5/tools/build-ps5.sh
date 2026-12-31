@@ -55,6 +55,16 @@ hxcpp_dir=${hxcpp_dir%/}
 python3 "$root/ps5/tools/patch-libs.py" "$lime_dir" "$hxcpp_dir" "$root" >/dev/null
 export HXCPP_COMPILE_THREADS=${HXCPP_COMPILE_THREADS:-$(nproc)}
 
+# Check the console driver against SDL's private backend API even on cache hits.
+# The generic Lime toolchain suppresses callback warnings in third-party code.
+sdl="$lime_dir/project/lib/sdl"
+sh "$root/tooling/prospero-clang18" -std=gnu11 -fsyntax-only \
+  -Werror=incompatible-function-pointer-types -Werror=excess-initializers \
+  -I"$PS5_OPENGL_PREFIX/include" -I"$root/ps5/sdl" -I"$sdl/include" \
+  -I"$sdl/include/build_config" -I"$sdl/src" -DSDL_PLATFORM_PRIVATE=1 \
+  -DSDL_DISABLE_ALLOCA -DSDL_DISABLE_STB -DSDL_USE_BUILTIN_OPENGL_DEFINITIONS \
+  "$root/ps5/sdl/SDL_ps5.c"
+
 # ---------------------------------------------------------------- 2. Lime
 liblime=$lime_dir/ndll/PS5/liblime.a
 if ! $skip_lime; then
@@ -63,7 +73,7 @@ if ! $skip_lime; then
   # look at headers: when the console toolchain or the library patches change, start
   # Lime's objects over (the compile cache still answers for what did not change)
   stamp=$lime_dir/project/obj/ps5-inputs.sha256
-  inputs=$(cat "$root/ps5/hxcpp/ps5-toolchain.xml" "$root/ps5/tools/patch-libs.py" | sha256sum | cut -d' ' -f1)
+  inputs=$(cat "$root/ps5/hxcpp/ps5-toolchain.xml" "$root/ps5/tools/patch-libs.py" "$root"/ps5/sdl/* "$root/ps5/lime/sdl-files-ps5.xml" | sha256sum | cut -d' ' -f1)
   if [[ "$(cat "$stamp" 2>/dev/null)" != "$inputs" ]]; then
     echo "toolchain or patches changed: rebuilding all of Lime"
     rm -rf "$lime_dir"/project/obj/ps5*

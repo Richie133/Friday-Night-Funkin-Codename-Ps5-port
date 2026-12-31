@@ -748,7 +748,6 @@ static void touchpad_pointer(Uint64 ts, const PS5_PadData *pad, bool clicked)
 
 typedef struct PS5_Pad {
     int user_id;
-    char name[64];
     int handle;
     SDL_JoystickID instance_id;
     PS5_PadData last;
@@ -789,16 +788,6 @@ static Sint16 trigger(uint8_t v)
     return (Sint16)(((int)v * 65535) / 255 - 32768);
 }
 
-static PS5_Pad *pad_by_index(int device_index)
-{
-    int n = 0;
-    for (int i = 0; i < PS5_MAX_USERS; i++) {
-        if (g_pads[i].instance_id == 0) continue;
-        if (n++ == device_index) return &g_pads[i];
-    }
-    return NULL;
-}
-
 static PS5_Pad *pad_by_joystick(SDL_Joystick *joystick)
 {
     for (int i = 0; i < PS5_MAX_USERS; i++) {
@@ -817,20 +806,32 @@ static void PS5_JoystickDetect(void)
         PS5_Pad *p = &g_pads[i];
         if (users[i] == p->user_id) continue;
         if (p->instance_id != 0) {
-            SDL_PrivateJoystickRemoved(p->instance_id);
+            SDL_RemoveJoystickDevice(p->instance_id);
             if (p->handle >= 0) scePadClose(p->handle);
             p->instance_id = 0;
             p->handle = -1;
         }
-        p->user_id = users[i];
-        if (users[i] != -1) {
-            if (sceUserServiceGetUserName(users[i], p->name, sizeof(p->name)) != 0 || !p->name[0]) {
-                SDL_snprintf(p->name, sizeof(p->name), "DualSense %d", i + 1);
-            }
-            p->instance_id = SDL_GetNextObjectID();
-            SDL_zero(p->last);
-            SDL_PrivateJoystickAdded(p->instance_id);
+        p->user_id = -1;
+        if (users[i] == -1) continue;
+
+        // SDL publishes the device immediately, including mapping callbacks.
+        // Set the pad's identity before publication and retry allocation next poll.
+        SDL_JoystickDevice *device = SDL_CreateJoystickDevice(&SDL_PRIVATE_JoystickDriver, 0);
+        if (!device) continue;
+        device->name = SDL_strdup("PS5 DualSense Wireless Controller");
+        if (!device->name) {
+            SDL_DestroyJoystickDevice(device);
+            continue;
         }
+        device->guid = SDL_CreateJoystickGUID(SDL_HARDWARE_BUS_BLUETOOTH, 0x054c, 0x0ce6,
+                                              0x0100, "Sony", device->name, 0, 0);
+        device->player_index = i;
+        device->instance_id = SDL_GetNextObjectID();
+        p->instance_id = device->instance_id;
+        p->user_id = users[i];
+        SDL_zero(p->last);
+        SDL_zero(p->touch_down);
+        SDL_AddJoystickDevice(device);
     }
 }
 
@@ -849,52 +850,11 @@ static bool PS5_JoystickInit(void)
     return true;
 }
 
-static int PS5_JoystickGetCount(void)
+static bool PS5_JoystickOpen(SDL_Joystick *joystick, SDL_JoystickDevice *device)
 {
-    int n = 0;
-    for (int i = 0; i < PS5_MAX_USERS; i++) n += g_pads[i].instance_id != 0;
-    return n;
-}
-
-static bool PS5_JoystickIsDevicePresent(Uint16 vendor_id, Uint16 product_id, Uint16 version, const char *name)
-{
-    return false;
-}
-
-static const char *PS5_JoystickGetDeviceName(int device_index)
-{
-    PS5_Pad *p = pad_by_index(device_index);
-    return p ? "PS5 DualSense Wireless Controller" : NULL;
-}
-
-static const char *PS5_JoystickGetDevicePath(int device_index) { return NULL; }
-static int PS5_JoystickGetDeviceSteamVirtualGamepadSlot(int device_index) { return -1; }
-
-static int PS5_JoystickGetDevicePlayerIndex(int device_index)
-{
-    PS5_Pad *p = pad_by_index(device_index);
-    return p ? (int)(p - g_pads) : -1;
-}
-
-static void PS5_JoystickSetDevicePlayerIndex(int device_index, int player_index) {}
-
-static SDL_GUID PS5_JoystickGetDeviceGUID(int device_index)
-{
-    /* Sony, DualSense: the same IDs the PC uses, so mappings and names line up */
-    return SDL_CreateJoystickGUID(SDL_HARDWARE_BUS_BLUETOOTH, 0x054c, 0x0ce6, 0x0100, "Sony", "PS5 DualSense Wireless Controller", 0, 0);
-}
-
-static SDL_JoystickID PS5_JoystickGetDeviceInstanceID(int device_index)
-{
-    PS5_Pad *p = pad_by_index(device_index);
-    return p ? p->instance_id : 0;
-}
-
-static bool PS5_JoystickOpen(SDL_Joystick *joystick, int device_index)
-{
-    PS5_Pad *p = pad_by_index(device_index);
-    if (!p) {
-        return SDL_SetError("ps5: no controller %d", device_index);
+    PS5_Pad *p = pad_by_joystick(joystick);
+    if (!p || p->instance_id != device->instance_id) {
+        return SDL_SetError("ps5: controller disconnected");
     }
     if (p->handle < 0) {
         p->handle = scePadOpen(p->user_id, 0, 0, NULL);
@@ -989,9 +949,9 @@ static void PS5_JoystickClose(SDL_Joystick *joystick)
 
 static void PS5_JoystickQuit(void) {}
 
-static bool PS5_JoystickGetGamepadMapping(int device_index, SDL_GamepadMapping *out)
+static bool PS5_JoystickGetGamepadMapping(SDL_JoystickDevice *device, SDL_GamepadMapping *out)
 {
-    if (!pad_by_index(device_index)) return false;
+    if (!device) return false;
     SDL_zerop(out);
 #define B(field, n) out->field.kind = EMappingKind_Button; out->field.target = n;
 #define A(field, n) out->field.kind = EMappingKind_Axis; out->field.target = n;
@@ -1005,27 +965,18 @@ static bool PS5_JoystickGetGamepadMapping(int device_index, SDL_GamepadMapping *
 }
 
 SDL_JoystickDriver SDL_PRIVATE_JoystickDriver = {
-    PS5_JoystickInit,
-    PS5_JoystickGetCount,
-    PS5_JoystickDetect,
-    PS5_JoystickIsDevicePresent,
-    PS5_JoystickGetDeviceName,
-    PS5_JoystickGetDevicePath,
-    PS5_JoystickGetDeviceSteamVirtualGamepadSlot,
-    PS5_JoystickGetDevicePlayerIndex,
-    PS5_JoystickSetDevicePlayerIndex,
-    PS5_JoystickGetDeviceGUID,
-    PS5_JoystickGetDeviceInstanceID,
-    PS5_JoystickOpen,
-    PS5_JoystickRumble,
-    PS5_JoystickRumbleTriggers,
-    PS5_JoystickSetLED,
-    PS5_JoystickSendEffect,
-    PS5_JoystickSetSensorsEnabled,
-    PS5_JoystickUpdate,
-    PS5_JoystickClose,
-    PS5_JoystickQuit,
-    PS5_JoystickGetGamepadMapping
+    .Init = PS5_JoystickInit,
+    .DetectDevices = PS5_JoystickDetect,
+    .GetGamepadMapping = PS5_JoystickGetGamepadMapping,
+    .Open = PS5_JoystickOpen,
+    .Rumble = PS5_JoystickRumble,
+    .RumbleTriggers = PS5_JoystickRumbleTriggers,
+    .SetLED = PS5_JoystickSetLED,
+    .SendEffect = PS5_JoystickSendEffect,
+    .SetSensorsEnabled = PS5_JoystickSetSensorsEnabled,
+    .Update = PS5_JoystickUpdate,
+    .Close = PS5_JoystickClose,
+    .Quit = PS5_JoystickQuit
 };
 
 /* ------------------------------------------------------------------------- */

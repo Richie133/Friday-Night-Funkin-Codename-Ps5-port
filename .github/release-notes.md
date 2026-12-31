@@ -13,6 +13,7 @@ This package contains the engine and PS5 interface files only. The original game
 ### Changes
 
 - Updated to [Codename Engine v1.1.0](https://github.com/CodenameCrew/CodenameEngine/releases/tag/v1.1.0) with updated Haxe libraries and PS5 build patches.
+- Updated DualSense detection and controller registration for SDL3’s new driver interface.
 - Startup skips inaccessible mod and addon folders and ignores invalid autoload entries. The desktop updater no longer checks for backup files on the console.
 - The port keeps its existing save ID. Editor temporary files and crash dumps use writable paths.
 - Logs identify the build. Missing base files trigger a setup message before the title screen.
