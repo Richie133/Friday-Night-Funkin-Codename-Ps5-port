@@ -1,0 +1,20 @@
+name: Stop superseded PS5 build
+on:
+  push:
+    branches: [codename-1.1.0-ps5]
+permissions: {}
+jobs:
+  stop-obsolete-build:
+    if: github.repository == 'Richie133/Friday-Night-Funkin-Codename-Ps5-port'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Stop only the superseded DualSense build before it can publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/52916732952"
+          if [[ $(gh api "$run" --jq '.head_sha + ":" + .status') == '3958d914abdd38aa60f0563e196b17d5cce7b780:in_progress' ]]; then
+            gh api --method POST "$run/cancel"
+          fi
