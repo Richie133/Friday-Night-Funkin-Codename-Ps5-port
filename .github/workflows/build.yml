@@ -90,10 +90,6 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build
-
-concurrency:
-  group: ps5-build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.deps/hxcpp-cache
           HAXELIB_SKIP_SETUP: 1
@@ -104,6 +100,18 @@ concurrency:
           gzip -t dist/PPSA52210-symbols.txt.gz
           test -s dist/PPSA52210/eboot.bin
           test -s dist/PPSA52210/assets/ps5/cacert.pem
+
+      - name: Preserve compiled objects if linking fails
+        if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .deps/native
+            .deps/ps5-opengl
+            .deps/pacbrew/*.tar.gz
+            .deps/haxelib
+            .deps/hxcpp-cache
+          key: deps-${{ hashFiles('tools/setup-haxelibs.sh', 'tools/setup-native-dependencies.sh', 'tools/fetch-opengl-sdk.sh', 'tools/setup-pacbrew-dependencies.sh') }}-${{ github.sha }}-partial
 
       - uses: actions/upload-artifact@v6
         with:

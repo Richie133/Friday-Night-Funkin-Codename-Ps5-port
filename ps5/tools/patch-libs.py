@@ -96,6 +96,7 @@ def main():
     # Lime 8.3.1 selects SDL3 on non-Apple platforms already. Disable optional
     # POSIX APIs absent from the console without changing host builds.
     config = os.path.join(openal, "config.h")
+    edit(config, "#define HAVE_DYNLOAD 1", "#ifndef HX_PS5\n#define HAVE_DYNLOAD 1\n#endif")
     if append_once(config, "CNE_PS5_OPENAL", """
 #ifdef HX_PS5 /* CNE_PS5_OPENAL */
 #undef HAVE_DLFCN_H
