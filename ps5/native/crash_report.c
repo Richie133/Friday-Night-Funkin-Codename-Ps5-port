@@ -145,7 +145,7 @@ static void add_thread(void)
 {
     char name[64] = "";
     pthread_getname_np(pthread_self(), name, sizeof(name));
-    add("  thread: %s\n", name[0] ? name : "(unnamed)");
+    add("  build: " CNE_VERSION "\n  thread: %s\n", name[0] ? name : "(unnamed)");
 }
 
 static void add_stack(const uintptr_t *frames, int count)

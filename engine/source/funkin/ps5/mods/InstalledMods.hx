@@ -110,7 +110,7 @@ class InstalledMods {
 			}
 			var songs = Path.join([folder, "songs"]);
 			if (FileSystem.exists(songs) && FileSystem.isDirectory(songs))
-				mod.songs = [for (s in FileSystem.readDirectory(songs)) if (FileSystem.isDirectory(Path.join([songs, s]))) s].length;
+				mod.songs = [for (s in #if ps5 funkin.ps5.AppFiles.optionalEntries #else FileSystem.readDirectory #end(songs)) if (FileSystem.isDirectory(Path.join([songs, s]))) s].length;
 		}
 		return mod;
 		#else

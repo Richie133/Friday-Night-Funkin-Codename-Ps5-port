@@ -15,7 +15,7 @@ class AssetsLibraryList extends AssetLibrary {
 		return [for (l in libraries) getCleanLibrary(l)];
 	}
 
-	public var rootDirectory:String = #if ps5 funkin.ps5.PS5.appRoot + "assets" #else "./assets" #end;
+	public var rootDirectory:String = #if ps5 funkin.ps5.PS5.ASSETS_DIR #else "./assets" #end;
 	
 	// is true if any library in `libraries` contains some kind of compressed library. 
 	public var hasCompressedLibrary(get, never):Bool;
@@ -217,11 +217,14 @@ class AssetsLibraryList extends AssetLibrary {
 
 		#if sys
 
-		#if TEST_BUILD
+		#if ps5
+		// Keep the packaged translations and CA bundle separate from player files.
+		__defaultLibraries.push(ModsFolder.loadLibraryFromFolder("ps5-overlay", funkin.ps5.PS5.appRoot + "assets", true, null, SOURCE));
+		#elseif TEST_BUILD
 		Logs.infos("Used cne test / cne build. Switching into source assets.");
 		switchToSourceAssets();
 		#elseif USE_ADAPTED_ASSETS
-		if (sys.FileSystem.exists('./${Main.pathBack}assets/') && !sys.FileSystem.exists('./assets/')) {
+		if (sys.FileSystem.exists('./${Main.pathBack}assets/data') && !sys.FileSystem.exists('./assets/data')) {
 			Logs.infos("Source assets detected. Switching into source assets.");
 			switchToSourceAssets();
 		}

@@ -87,7 +87,7 @@ class ModSwitchMenu extends MusicBeatSubstate {
 		}
 		add(alphabets);
 
-		addons = FileSystem.exists(ModsFolder.addonsPath) && FileSystem.isDirectory(ModsFolder.addonsPath) ? FileSystem.readDirectory(ModsFolder.addonsPath) : [];
+		addons = FileSystem.exists(ModsFolder.addonsPath) && FileSystem.isDirectory(ModsFolder.addonsPath) ? #if ps5 funkin.ps5.AppFiles.optionalEntries #else FileSystem.readDirectory #end(ModsFolder.addonsPath) : [];
 
 		addonObjs = new FlxTypedGroup<Alphabet>();
 		addonChecks = new FlxTypedGroup<FlxSprite>();

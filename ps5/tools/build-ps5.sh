@@ -76,7 +76,7 @@ fi
 
 # ---------------------------------------------------------------- 3. assets
 engine=$root/engine
-[[ -e $engine/assets ]] || ln -s ../.deps/codename/assets "$engine/assets"
+mkdir -p "$engine/assets"
 step "Game assets (lime update linux)"
 (cd "$engine" && haxelib run lime update linux -release)
 linux_bin=$engine/export/release/linux/bin
@@ -116,13 +116,15 @@ step "Native runtime"
 build=$root/build/ps5
 mkdir -p "$build/obj"
 cc=(sh "$root/tooling/prospero-clang18")
+version=$(sed -n 's/.*var VERSION:String = "\([^"]*\)";.*/\1/p' "$engine/source/funkin/ps5/PS5.hx")
+[[ $version =~ ^[0-9A-Za-z.-]+$ ]] || exit 2
 objects=()
 for source in "$root"/ps5/native/*.c; do
   object=$build/obj/$(basename "$source").o
-  if [[ ! -f $object || $source -nt $object ]]; then
+  if [[ ! -f $object || $source -nt $object || $engine/source/funkin/ps5/PS5.hx -nt $object ]]; then
     echo "  CC $(basename "$source")"
     env PS5_PAYLOAD_SDK="$PS5_PAYLOAD_SDK" PS5_CLANG="$PS5_CLANG" USE_CCACHE=0 "${cc[@]}" \
-      -std=gnu11 -O2 -ffunction-sections -fdata-sections -I"$PS5_OPENGL_PREFIX/include" -c "$source" -o "$object"
+      -std=gnu11 -DCNE_VERSION=\"$version\" -O2 -ffunction-sections -fdata-sections -I"$PS5_OPENGL_PREFIX/include" -c "$source" -o "$object"
   fi
   objects+=("$object")
 done
@@ -195,6 +197,7 @@ cp "$root/runtime/libc.prx" "$app/sce_module/libc.prx"
 "$tool" self --inspect --file "$app/sce_module/libc.prx" >/dev/null
 # the game's files, as the Linux build lays them out next to its executable
 cp -a "$linux_bin/assets" "$app/assets"
+cp "$engine/NOTICE" "$engine/LICENSE-CodenameEngine.txt" "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$app/"
 [[ -d $linux_bin/manifest ]] && cp -a "$linux_bin/manifest" "$app/manifest"
 # /app0 cannot be listed on the console: the game reads its file list from here
 (cd "$app" && find . -type f ! -path './sce_sys/*' ! -path './sce_module/*' ! -name eboot.bin -printf '%P\n' | LC_ALL=C sort > ps5-files.txt)

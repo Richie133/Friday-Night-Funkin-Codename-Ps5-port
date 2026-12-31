@@ -12,10 +12,9 @@ homebrew app (`PPSA52210`).
 > [Friday Night Funkin' on itch.io](https://ninja-muffin24.itch.io/funkin).
 > The game shows this notice when it starts.
 
-**Status: beta.** The game code has been run in the Linux build of the port; the
-console layer (SDL drivers, linking, packaging) is being tested on hardware now.
-0.1.0 to 0.1.7 stopped at start-up on a PS5, each time a step further; 0.1.8 fixes
-the latest (listing folders). Psych Engine and V-Slice support is switched off for now.
+**Beta 0.2.0** uses Codename Engine 1.1.0. This build needs testing on PS5.
+The release is engine-only. Supply your own unpacked 1.1.0 assets as described below.
+Psych Engine and V-Slice support remains disabled.
 Please report problems in
 [Issues](https://github.com/Richie133/Friday-Night-Funkin-Codename-Ps5-port/issues)
 with `/data/codename-ps5/logs/crash.txt` and `codename.log` (same folder;
@@ -65,7 +64,11 @@ scripts) is switched off for now, while the port is made to start on the console
    [latest release](https://github.com/Richie133/Friday-Night-Funkin-Codename-Ps5-port/releases).
 2. Install it with your homebrew store or app installer, as any `PPSAxxxxx.zip` app
    folder (it needs a jailbroken console that runs native homebrew apps).
-3. Start "Codename Engine (PS5 port)".
+3. Copy your own Codename Engine 1.1.0 `assets` folder to `/data/codename-ps5/assets/`.
+   Check that `/data/codename-ps5/assets/fonts/vcr.ttf` exists. Preserve capitalization.
+   This step also applies when upgrading from 0.1.x. Back up saves and mods first.
+4. Start "Codename Engine (PS5 port)". If the setup notification appears, check
+   `/data/codename-ps5/logs/error.txt` for the missing path, then restart.
 
 Mods go to `/data/codename-ps5/mods/`: the browser puts them there, and you can copy
 Codename mod folders there over FTP too. Saves, options and logs are in
@@ -97,23 +100,21 @@ ps5/tools/build-ps5.sh         # -> dist/PPSA52210/ and dist/PPSA52210.zip
 A Linux build of the port, for testing on PC:
 
 ```sh
-cd engine && ln -s ../.deps/codename/assets assets   # Codename's assets (see below)
+cd engine  # place your own 1.1.0 assets folder here before a desktop test
+haxelib run lime rebuild linux -release
 haxelib run lime build linux -release
 ```
 
 `engine/` is Codename Engine's source (commit in `engine/UPSTREAM_COMMIT`) with the
-port's changes, which are all under `#if PS5_PORT` / `#if ps5` or in
-`engine/source/funkin/ps5/`. Its `assets/` folder is Codename's, taken from the same
-commit (`git clone https://github.com/CodenameCrew/CodenameEngine .deps/codename`).
-How the console build works is in [`ps5/README.md`](ps5/README.md).
+PS5 integration in `engine/source/funkin/ps5/` and platform checks in the engine.
+CI builds with an empty asset directory and packages the port's own overlay.
+See [the console build notes](ps5/README.md) and [upstream attribution](engine/NOTICE).
 
 ## Credits and licences
 
 - [Codename Engine](https://github.com/CodenameCrew/CodenameEngine) by CodenameCrew
   (Apache-2.0, `engine/LICENSE-CodenameEngine.txt`), and Friday Night Funkin' by the
-  Funkin' Crew. The Codename team asks that the engine not be re-released as a whole
-  on other platforms; this port is a fan project, shared as source and a homebrew
-  build, and will be taken down if they ask.
+  Funkin' Crew. The game’s assets are separate from the engine code.
 - HaxeFlixel, OpenFL, Lime, hxcpp and Codename's forks of them.
 - [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk),
   [ps5-opengl](https://github.com/darkxex/ps5-opengl), the ps5-native-app-boilerplate

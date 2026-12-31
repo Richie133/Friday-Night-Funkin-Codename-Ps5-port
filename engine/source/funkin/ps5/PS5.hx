@@ -15,7 +15,7 @@ import sys.io.File;
  */
 class PS5 {
 	/** The port's own version, shown in the warning and the options. */
-	public static inline var VERSION:String = "0.1.8-beta";
+	public static inline var VERSION:String = "0.2.0-beta";
 	/** Title ID of the native PS5 app. */
 	public static inline var TITLE_ID:String = "PPSA52210";
 	/** Where the port's source lives. */
@@ -48,6 +48,9 @@ class PS5 {
 	/** The read-only folder with the engine's own assets (`assets/`, `manifest/`). */
 	public static var appRoot(default, null):String = #if ps5 "/app0/" #else "./" #end;
 
+	/** Engine-only packages use the local PC asset folder supplied by the player. */
+	public static inline var ASSETS_DIR = DATA_DIR + "assets";
+
 	/** Downloaded archives wait here until they are installed. */
 	public static var downloadsPath(get, never):String;
 	static inline function get_downloadsPath():String return dataRoot + "downloads/";
@@ -59,8 +62,7 @@ class PS5 {
 	static var initialized:Bool = false;
 
 	/**
-	 * Called first thing in `Main.preInit`: makes the data folders and moves into
-	 * the data folder so the engine's relative paths (`./mods/`, `./.temp/`) are writable.
+	 * Make writable folders before Lime loads settings. Console paths are absolute.
 	 */
 	public static function preInit() {
 		if (initialized) return;
@@ -69,10 +71,14 @@ class PS5 {
 		#if ps5
 		for (dir in ["", "mods", "addons", "downloads", "cache", "logs", "saves"])
 			ensureDir(dataRoot + dir);
-		// Codename's relative paths no longer depend on this (see DATA_DIR); the
-		// native side logs whether the console allowed it (codename_ps5.c, which also
-		// answers getcwd: the console's own crashes)
-		try Sys.setCwd(dataRoot) catch (e) {}
+		ensureDir(ASSETS_DIR);
+		for (required in ["fonts/vcr.ttf", "data/config/menuItems.txt", "images", "languages/en"]) {
+			if (FileSystem.exists(ASSETS_DIR + "/" + required)) continue;
+			var message = 'Copy your Codename Engine 1.1.0 assets folder to $ASSETS_DIR and restart. Missing $required';
+			reportError(message, message);
+			Sys.sleep(4);
+			Sys.exit(1);
+		}
 		#else
 		for (dir in ["downloads", "cache"]) ensureDir(dataRoot + dir);
 		#end
@@ -137,7 +143,7 @@ class PS5 {
 		try {
 			#if sys
 			ensureDir(dataRoot + "logs");
-			sys.io.File.saveContent(dataRoot + "logs/error.txt", report);
+			sys.io.File.saveContent(dataRoot + "logs/error.txt", 'PS5 port $VERSION\n$report');
 			#end
 		} catch (_:Dynamic) {}
 		try {

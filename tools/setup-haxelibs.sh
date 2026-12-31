@@ -6,7 +6,7 @@
 #   tools/setup-haxelibs.sh --update   also move existing checkouts to the pins
 #
 # Needs git, haxe and neko on PATH. Builds hxcpp's build tool and Lime's Linux
-# ndll (for Lime's own tools), and patches hxcpp and lime for the console
+# tools (without a host native extension), and patches hxcpp and lime for the console
 # (ps5/tools/patch-libs.py; the patches only act on -Dps5).
 set -euo pipefail
 
@@ -17,15 +17,15 @@ update=false
 
 # name  url  commit  [subfolder haxelib should use]
 libs=(
-  "hxcpp https://github.com/CodenameCrew/cne-hxcpp 68faa524aa7a10af4fd6e835bb58d1ec4582ca1f"
-  "lime https://github.com/CodenameCrew/cne-lime 60c8346626436907cb77fdc4ddb6f69c1322f93f"
-  "openfl https://github.com/CodenameCrew/cne-openfl 74f5f97242fa31150d525559e514743398abd8f1"
-  "flixel https://github.com/CodenameCrew/cne-flixel e05b0d0a3441be9bc6e42ec9e9cca9181eb7c65f"
-  "flixel-addons https://github.com/CodenameCrew/cne-flixel-addons 3b35866c391ae44e8c9a7e3684c43821d4a86d29"
-  "flixel-animate https://github.com/CodenameCrew/cne-flixel-animate 49cd4753f3227ab89e148f3c73d91fa18133b12a"
-  "hscript-improved https://github.com/CodenameCrew/hscript-improved ae4a54d646df8cd35b38f97087e1bfaa9006933e"
+  "hxcpp https://github.com/CodenameCrew/cne-hxcpp bad14879738e11307a2008c42e3d50d7f1759de6"
+  "lime https://github.com/CodenameCrew/cne-lime 282612f8e76c4948c66a51d0b74a74517442ce25"
+  "openfl https://github.com/CodenameCrew/cne-openfl bb49d3216b7f1d3689b0df1e56b334828c543e30"
+  "flixel https://github.com/CodenameCrew/cne-flixel 67f3aa4d7a512b1823a546a7f3f2da5740b4aa55"
+  "flixel-addons https://github.com/CodenameCrew/cne-flixel-addons d3db164798299d9c25a6b898fcde6bb6ea0c1889"
+  "flixel-animate https://github.com/CodenameCrew/cne-flixel-animate d572197c5c95351eb8c91e7a1093f06a846ff425"
+  "hscript-improved https://github.com/CodenameCrew/hscript-improved fb65f75c2bffa0dfc2aa1e0b695bf01031bfe562"
   "hxWebSockets https://github.com/ianharrigan/hxWebSockets 264e1a630b15c8f28f3407dbded16c8dc20db796"
-  "foxlite https://github.com/dwdvIl/foxlite 46183555a9a1fb515b20d1ffe344e2404b79650d"
+  "foxlite https://github.com/CodenameCrew/cne-puplite 9577654970d2dad7e92e2c6de503d972baf732eb"
   "markdown https://github.com/dpeek/haxe-markdown d4f20e8680441b1e3214b0e531307b3094283ed0"
   "nape-haxe4 https://github.com/HaxeFlixel/nape-haxe4 02ac91939af02457c0e8896472a04d04e94216c1 haxelib"
   "hxp https://github.com/openfl/hxp a060a749bfae3af190c50884cd89f89e5835abd6"
@@ -57,10 +57,13 @@ for entry in "${libs[@]}"; do
 done
 
 # lime's native libraries (SDL, OpenAL Soft, ...) are git submodules
-if [[ ! -f $deps/lime/project/lib/sdl/CMakeLists.txt ]]; then
+if [[ ! -f $deps/lime/project/lib/sdl/CMakeLists.txt || ! -f $deps/lime/project/lib/sdl_image/CMakeLists.txt ]] || $update; then
   echo "==> lime submodules"
   git -C "$deps/lime" submodule update --init --depth 1 --jobs 4
 fi
+
+# SDL_image now compiles its own nested WebP submodule.
+git -C "$deps/lime/project/lib/sdl_image" submodule update --init --depth 1 external/libwebp
 
 python3 "$root/ps5/tools/patch-libs.py" "$deps/lime" "$deps/hxcpp" "$root"
 
@@ -69,11 +72,7 @@ if [[ ! -f $deps/hxcpp/hxcpp.n || $deps/hxcpp/tools/hxcpp/BuildTool.hx -nt $deps
   echo "==> hxcpp build tool"
   (cd "$deps/hxcpp/tools/hxcpp" && haxe compile.hxml)
 fi
-# Lime's command-line tools (lime update / display, used by the build) load the
-# Linux lime.ndll, which a git checkout of Lime does not have: build it once.
-# Needs the SDL/X11/GL development packages listed in .github/workflows/build.yml.
-if [[ ! -f $deps/lime/ndll/Linux64/lime.ndll ]]; then
-  echo "==> Lime for Linux (lime.ndll, for Lime's tools)"
-  (cd "$deps/lime" && haxelib run lime rebuild tools -nocolor && haxelib run lime rebuild linux -release -nocolor)
-fi
+# Only the command-line project generator runs on Linux. Disable native
+# calls here so bootstrap never tries to load a missing host lime.ndll.
+(cd "$deps/lime/tools" && haxe tools.hxml -D disable-cffi && haxe run.hxml)
 echo "Haxe libraries ready in $deps"

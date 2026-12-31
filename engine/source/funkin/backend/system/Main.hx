@@ -101,6 +101,19 @@ class Main extends Sprite
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
+		#if HXCPP_GC_YIELDPOINT
+		// Basically asks Garbage Collector to run during idle pause instead of every allocations.
+		var yieldpoint = true;
+		Lib.application.onFrameEnd.add(function() {
+			if (yieldpoint) untyped __cpp__("__hxcpp_gc_yieldpoint()");
+		});
+
+		Lib.application.onExit.add(function(_) {
+			yieldpoint = false;
+			cpp.vm.Gc.enable(false);
+		}, false, 100000);
+		#end
+
 		#if (!mobile && !web)
 		addChild(framerateSprite = new Framerate());
 		SystemInfo.init();
@@ -130,9 +143,6 @@ class Main extends Sprite
 		FunkinCache.init();
 		Paths.assetsTree = new AssetsLibraryList();
 
-		#if UPDATE_CHECKING
-		funkin.backend.system.updating.UpdateUtil.init();
-		#end
 		Paths.init();
 
 		hscript.Interp.importRedirects = funkin.backend.scripting.Script.getDefaultImportRedirects();
@@ -179,12 +189,24 @@ class Main extends Sprite
 		ModsFolder.init();
 		#if MOD_SUPPORT
 		var autoload = #if ps5 ModsFolder.modsPath + "autoload.txt" #else "mods/autoload.txt" #end; // PS5_PORT
-		if (FileSystem.exists(autoload))
-			modToLoad = File.getContent(autoload).trim();
+		#if ps5
+		if (FileSystem.exists(autoload)) {
+			try {
+				var requested = File.getContent(autoload).trim();
+				if (ModsFolder.getModsList().contains(requested)) modToLoad = requested;
+				else Logs.warn("Ignoring a missing or empty autoload mod");
+			} catch (e:Dynamic) {
+				Logs.warn('Ignoring unreadable autoload file: $e');
+			}
+		}
+		#else
+		if (FileSystem.exists(autoload)) modToLoad = File.getContent(autoload).trim();
+		#end
 
 		ModsFolder.switchMod(modToLoad.getDefault(Options.lastLoadedMod));
 		#end
 
+		funkin.backend.system.updating.UpdateUtil.init();
 		initTransition();
 	}
 
@@ -309,8 +331,7 @@ class Main extends Sprite
 	private static function initImGui() {
 		#if IMGUI_ENABLED
 		//codename styled
-		// PS5_PORT: on the console the working folder is the data folder, the font is in /app0
-		var vcrFont = ImGuiIO.fonts.addFontFromFileTTF(#if ps5 funkin.ps5.PS5.appRoot + #end "assets/fonts/vcr.ttf");
+		var vcrFont = ImGuiIO.fonts.addFontFromFileTTF(#if ps5 funkin.ps5.PS5.DATA_DIR + #end "assets/fonts/vcr.ttf");
 		ImGuiIO.fontDefault = vcrFont;
 		var style = ImGui.getStyle();
 		style.windowBorderSize = 2;

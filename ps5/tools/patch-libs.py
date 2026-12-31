@@ -75,8 +75,8 @@ def main():
     # lime: Build.xml
     build = os.path.join(lime, "project", "Build.xml")
     for old, new in [
-        ('<set name="LIME_OPENALSOFT" value="1" if="windows || linux || mac || android || ios || tvos" />',
-         '<set name="LIME_OPENALSOFT" value="1" if="windows || linux || mac || android || ios || tvos || ps5" />'),
+        ('<set name="LIME_OPENAL" value="1" if="windows || linux || mac || android || iphone" />',
+         '<set name="LIME_OPENAL" value="1" if="windows || linux || mac || android || iphone || ps5" />'),
         ('<compilerflag value="-DLIME_OPENGL_GL" if="windows || mac || linux" />',
          '<compilerflag value="-DLIME_OPENGL_GL" if="windows || mac || linux || ps5" />'),
         ('<include name="lib/sdl-files.xml" />',
@@ -93,15 +93,19 @@ def main():
 
     # lime: OpenAL Soft settings for the console (it is not __linux__, so it would get none)
     openal = os.path.join(lime, "project", "lib", "custom", "openal", "include")
-    platform = os.path.join(openal, "platforms", "ps5")
-    os.makedirs(platform, exist_ok=True)
-    for name in ("config.h", "config_backends.h"):
-        shutil.copyfile(os.path.join(ps5, "lime", "openal", name), os.path.join(platform, name))
-    for header in ("config.h", "config_backends.h"):
-        if edit(os.path.join(openal, header),
-                '#if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)',
-                '#if defined(HX_PS5)\n    #include "platforms/ps5/' + header + '"\n#elif defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)'):
-            changed.append("lime OpenAL config")
+    # Lime 8.3.1 selects SDL3 on non-Apple platforms already. Disable optional
+    # POSIX APIs absent from the console without changing host builds.
+    config = os.path.join(openal, "config.h")
+    if append_once(config, "CNE_PS5_OPENAL", """
+#ifdef HX_PS5 /* CNE_PS5_OPENAL */
+#undef HAVE_DLFCN_H
+#undef HAVE_PTHREAD_SETSCHEDPARAM
+#undef HAVE_PTHREAD_SETNAME_NP
+#undef HAVE_DYNLOAD
+#define HAVE_DYNLOAD 0
+#endif
+"""):
+        changed.append("lime OpenAL config")
 
     # lime: Dear ImGui's OpenGL loader (gl3w) dlopen()s libGL, which the console does
     # not have: its renderer backend never started and the first frame stopped on
@@ -149,8 +153,8 @@ def main():
         changed.append("lime ImGui config")
     # ... and say so in the log if the ImGui renderer backend still cannot start
     if edit(os.path.join(lime, "project", "src", "backend", "sdl", "SDLWindow.cpp"),
-            '\t\t\t\tImGui_ImplOpenGL3_Init("#version 150");',
-            '\t\t\t\tif (!ImGui_ImplOpenGL3_Init("#version 150")) printf("[lime] the ImGui OpenGL backend did not start\\n");'):
+            '\t\t\t\tImGui_ImplOpenGL3_Init(hasGLSL150 ? "#version 150" : "#version 130");',
+            '\t\t\t\tif (!ImGui_ImplOpenGL3_Init(hasGLSL150 ? "#version 150" : "#version 130")) printf("[lime] the ImGui OpenGL backend did not start\\n");'):
         changed.append("lime SDLWindow")
 
     print("patch-libs: " + (", ".join(sorted(set(changed))) if changed else "already applied"))

@@ -53,6 +53,18 @@ class AppFiles {
 	}
 	#end
 
+	/** Optional content should never prevent the base game from booting. */
+	public static function optionalEntries(path:String):Array<String> {
+		try {
+			return readDirectory(path);
+		} catch (e:Dynamic) {
+			#if sys
+			Sys.println('[codename-ps5] Skipping unreadable folder $path: $e');
+			#end
+			return [];
+		}
+	}
+
 	public static function readDirectory(path:String):Array<String> {
 		#if ps5
 		var rel = inApp(path);

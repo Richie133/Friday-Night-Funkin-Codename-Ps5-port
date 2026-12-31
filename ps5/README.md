@@ -21,11 +21,13 @@ PacBrew: libarchive, liblzma, libzstd, libbz2, zlib ─────────�
 |---|---|
 | `hxcpp/ps5-toolchain.xml` | hxcpp's compiler settings for the console: clang 18 with `-target x86_64-sie-ps5` against the payload SDK, static libraries only. `-Dps5` picks it (`patch-libs.py` adds that to hxcpp's build tool). |
 | `lime/sdl-files-ps5.xml` | The SDL3 sources Lime builds for the console, plus `sdl/SDL_ps5.c`; it replaces Lime's own list on `-Dps5`. |
-| `lime/openal/` | OpenAL Soft settings for the console (audio goes out through SDL3). |
+| `tools/patch-libs.py` (audio) | Lime uses SDL3 for OpenAL Soft. The PS5 patch disables optional desktop POSIX hooks. |
 | `sdl/` | SDL3's private-platform slots, filled for the PS5: the window and OpenGL context (EGL from ps5-opengl, mode from `/data/codename-ps5/display.cfg`), DualSense pads with the touchpad, the touchpad as a pointer, USB keyboards and mice, `sceAudioOut`, and the app's paths. |
 | `native/` | C linked next to the engine: the log file, crash reports (`crash_report.c`), the browser and notification calls the game makes (`funkin.ps5.PS5Native`), name lookup and socket shims for a sandboxed title, the heap ps5-opengl uses, and libc entry points the clean-room runtime lacks. |
 | `tools/patch-libs.py` | The small edits hxcpp and Lime need; they only act on `-Dps5`, so the same checkouts still build for Linux. |
 | `tools/build-ps5.sh` | The whole build. |
+
+User-supplied game files live in `/data/codename-ps5/assets/`. Only the port overlay and support files are packaged.
 
 The game code needs few changes for the console (`engine/source/funkin/ps5/` and the
 `#if ps5` lines): files live in `/app0/` (read-only) and `/data/codename-ps5/`; the app

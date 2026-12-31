@@ -106,6 +106,7 @@ class HealthIcon extends FunkinSprite
 		this.isPlayer = isPlayer;
 		setIcon(char != null ? char : Flags.DEFAULT_CHARACTER);
 
+		useRenderTexture = true;
 		scrollFactor.set();
 	}
 
@@ -138,7 +139,9 @@ class HealthIcon extends FunkinSprite
 		var oldIconPath = 'icons/$char';
 		var newIconPath = 'icons/$char/icon';
 
-		if (!Assets.exists(Paths.image(oldIconPath)) && !Assets.exists(Paths.image(newIconPath))) {
+		var newExists = Assets.exists(Paths.image(newIconPath)) || Paths.framesExists(Paths.image(newIconPath), true, true, true);
+
+		if (!Assets.exists(Paths.image(oldIconPath)) && !newExists) {
 			char = 'face';
 			oldIconPath = 'icons/$char';
 			newIconPath = 'icons/$char/icon';
@@ -152,7 +155,7 @@ class HealthIcon extends FunkinSprite
 		try {
 			xmlData = iconFoundData ? Xml.parse(Assets.getText(iconXmlPath)) : null;
 		} catch(e) {
-			Logs.trace('Error while parsing icon data for $char: ${e.message}', ERROR);
+			Logs.error('Error while parsing icon data for $char: ${e.message}');
 			xmlData = null;
 		}
 		var xmlValid = xmlData != null && (xmlData = xmlData.firstElement()) != null;
@@ -189,6 +192,7 @@ class HealthIcon extends FunkinSprite
 		var parsedSteps:Map<Int, String> = [];
 
 		antialiasing = true;
+		extraOffsets.set();
 		if (xmlValid) {
 			if (xmlData.exists("antialiasing"))
 				antialiasing = xmlData.get("antialiasing").toLowerCase() == "true";
@@ -201,31 +205,31 @@ class HealthIcon extends FunkinSprite
 				switch(node.nodeName) {
 					case "transition":
 						if (this.animated == false) {
-							Logs.trace('Icon ${char} data <transition> is not allowed when not animated', WARNING);
+							Logs.warn('Icon ${char} data <transition> is not allowed when not animated');
 							continue;
 						}
 						if (!node.exists("anim")) {
-							Logs.trace('Icon ${char} data <transition> is missing anim', WARNING);
+							Logs.warn('Icon ${char} data <transition> is missing anim');
 							continue;
 						}
 						if (!node.exists("to")) {
-							Logs.trace('Icon ${char} data <transition> is missing to', WARNING);
+							Logs.warn('Icon ${char} data <transition> is missing to');
 							continue;
 						}
 						if (!node.exists("from")) {
-							Logs.trace('Icon ${char} data <transition> is missing from', WARNING);
+							Logs.warn('Icon ${char} data <transition> is missing from');
 							continue;
 						}
 
 						var animName = 'from-${node.get("from")}-to-${node.get("to")}';
-						
+
 						var offsetX:Float = 0;
 						var offsetY:Float = 0;
 						if (node.exists("offsetX"))
 							offsetX = Std.parseFloat(node.get("offsetX")).getDefault(0);
 						else if (node.exists("offsetx"))
 							offsetX = Std.parseFloat(node.get("offsetx")).getDefault(0);
-						
+
 						if (node.exists("offsetY"))
 							offsetY = Std.parseFloat(node.get("offsetY")).getDefault(0);
 						else if (node.exists("offsety"))
@@ -236,15 +240,15 @@ class HealthIcon extends FunkinSprite
 							animation.getByName(animName).flipX = isPlayer != iconIsPlayer;
 					case "anim":
 						if (!this.animated) {
-							Logs.trace('Icon ${char} data <anim> is not allowed when not animated', WARNING);
+							Logs.warn('Icon ${char} data <anim> is not allowed when not animated');
 							continue;
 						}
 						if (!node.exists("name")) {
-							Logs.trace('Icon ${char} data <anim> is missing name', WARNING);
+							Logs.warn('Icon ${char} data <anim> is missing name');
 							continue;
 						}
 						if (!node.exists("anim")) {
-							Logs.trace('Icon ${char} data <anim> is missing anim', WARNING);
+							Logs.warn('Icon ${char} data <anim> is missing anim');
 							continue;
 						}
 
@@ -273,11 +277,11 @@ class HealthIcon extends FunkinSprite
 							animation.getByName(animName).flipX = isPlayer != iconIsPlayer;
 					case "step":
 						if (!node.exists("percent")) {
-							Logs.trace('Icon ${char} data <step> is missing percent', WARNING);
+							Logs.warn('Icon ${char} data <step> is missing percent');
 							continue;
 						}
 						if (!node.exists("name")) {
-							Logs.trace('Icon ${char} data <step> is missing name', WARNING);
+							Logs.warn('Icon ${char} data <step> is missing name');
 							continue;
 						}
 

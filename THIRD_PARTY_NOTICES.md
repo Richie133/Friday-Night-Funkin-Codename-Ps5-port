@@ -10,7 +10,7 @@ following.
 | Component | Where | Copyright | Licence |
 |---|---|---|---|
 | Codename Engine, commit in `engine/UPSTREAM_COMMIT`, with the port's changes (marked `PS5_PORT` / `ps5`) | `engine/` except the rows below | CodenameCrew and contributors | Apache-2.0 (`engine/LICENSE-CodenameEngine.txt`) |
-| Codename Engine's assets (not stored here: fetched from the same commit at build time) | `engine/assets` | CodenameCrew; Friday Night Funkin' assets by the Funkin' Crew | as in the Codename Engine repository |
+| Original game assets (provided separately by the player) | `/data/codename-ps5/assets/` | CodenameCrew; Friday Night Funkin' assets by the Funkin' Crew | see `engine/NOTICE` |
 | The port's game code: mod browser and installer, mod menu, on-screen keyboard, options, warning | `engine/source/funkin/ps5/`, `engine/assets-overlay/` | Richie133 and contributors | GPL-3.0-or-later |
 | Mozilla CA certificate store, as packaged by Debian's ca-certificates | `engine/assets-overlay/ps5/cacert.pem` | Mozilla and the CA program participants | MPL-2.0 |
 
@@ -25,7 +25,7 @@ following.
 | App heap for ps5-opengl | `ps5/native/app_heap.c` | (C) 2026 BlackBearReloaded | GPL-3.0-or-later |
 | ps5-native-app-boilerplate: build scripts, `tooling/native` (ps5-native-tool, PIE linker script, CRT), clean-room `runtime/libc.prx` | `tooling/`, `tools/*.sh` (except `setup-haxelibs.sh`), `tools/zip-open-modes.py`, `runtime/` | (C) 2026 BlackBearReloaded | GPL-3.0-or-later |
 | The touchpad data offset and `sceAudioOut` parameters | `ps5/sdl/SDL_ps5.c` | ZiZc3 and Ruffle Flash PS5 contributors | GPL-3.0 |
-| hxcpp and Lime patches for the console | `ps5/hxcpp/`, `ps5/tools/patch-libs.py`, `ps5/lime/openal/` | Richie133 | GPL-3.0-or-later |
+| hxcpp and Lime patches for the console | `ps5/hxcpp/`, `ps5/tools/patch-libs.py` | Richie133 | GPL-3.0-or-later |
 
 ## Linked at build time (not stored here)
 
@@ -38,7 +38,7 @@ own licences:
   Opus, zlib, mbedTLS, curl, cairo, pixman, dr_libs, Dear ImGui under theirs),
   [OpenFL](https://github.com/CodenameCrew/cne-openfl) and
   [HaxeFlixel](https://github.com/CodenameCrew/cne-flixel) (MIT), flixel-addons,
-  flixel-animate, hscript-improved, hxWebSockets, foxlite, haxe-markdown, nape-haxe4,
+  flixel-animate, hscript-improved, hxWebSockets, cne-puplite (foxlite), haxe-markdown, nape-haxe4,
   hxp, format and svg (see `tools/setup-haxelibs.sh` for the exact repositories).
 - [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) (headers, import stubs,
   libc++, libunwind) and the [PacBrew](https://github.com/ps5-payload-dev/pacbrew-repo)

@@ -68,7 +68,7 @@ __attribute__((constructor(101))) static void cne_open_log(void)
     stream = freopen(CNE_LOG, "a", stderr);
     if (stream != NULL)
         setvbuf(stream, NULL, _IONBF, 0);
-    printf("[codename-ps5] starting\n");
+    printf("[codename-ps5] starting " CNE_VERSION "\n");
 }
 
 /* The boilerplate's CRT calls this when main returns: leave like the system expects. */
@@ -271,6 +271,10 @@ int __wrap_chdir(const char *path)
 char *__wrap_getcwd(char *buffer, size_t size)
 {
     const size_t length = strlen(working_folder);
+    if (size != 0 && size <= length) {
+        errno = ERANGE;
+        return NULL;
+    }
     if (buffer == NULL) {
         /* getcwd(NULL, size) allocates, as FreeBSD's does */
         if (size == 0)
